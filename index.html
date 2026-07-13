@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Should I Buy This? — Purchase Decision Calculator</title>
+<meta name="description" content="Know it's worth it. A free calculator that turns any purchase into cost-per-use and gives you an honest buy, maybe, or skip verdict." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    /* ---- design tokens ---- */
+    --page-bg: #131017;
+    --card-bg: #1a1521;
+    --card-border: #2a2235;
+    --input-bg: #131017;
+    --input-border: #352a45;
+    --input-focus: #7b3ff2;
+    --hairline: #241d2e;
+    --ink: #e8e3ee;
+    --muted: #8f85a0;
+    --faint: #5e5474;
+    --accent: #b98aff;
+    --accent-deep: #7b3ff2;
+    --accent-deep2: #9a5cff;
+    --maybe: #d9c48a;
+    --error: #d98a8a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: 'Libre Franklin', -apple-system, BlinkMacSystemFont, sans-serif;
+    min-height: 100vh;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: #cfaeff; }
+  input, select { font-family: 'Libre Franklin', sans-serif; }
+  input::placeholder { color: var(--faint); }
+  input:focus, select:focus { outline: none; border-color: var(--accent-deep) !important; }
+  :focus-visible { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.001ms !important; animation-duration: 0.001ms !important; }
+  }
+
+  .skip-link {
+    position: absolute; left: -9999px; top: 0; z-index: 1000;
+    background: var(--accent-deep); color: white; padding: 10px 16px;
+    border-radius: 0 0 8px 0; font-weight: 700; text-decoration: none;
+  }
+  .skip-link:focus { left: 0; }
+
+  .accent-bar {
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent-deep), var(--accent), var(--accent-deep));
+  }
+
+  nav {
+    padding: 24px 64px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--hairline);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  nav .wordmark { font-family: 'Young Serif', serif; font-size: 17px; }
+  nav .links { display: flex; gap: 28px; font-size: 13px; align-items: center; }
+  nav .links a.history-link { color: var(--muted); }
+  nav .links a.history-link:hover { color: var(--accent); }
+  nav .links a.new-link { color: var(--accent); font-weight: 600; }
+
+  .hero {
+    padding: 72px 64px 56px;
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 48px;
+    align-items: center;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .hero-copy { display: flex; flex-direction: column; gap: 18px; }
+  .eyebrow {
+    font-size: 12px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--accent); font-weight: 600;
+  }
+  .hero h1 {
+    font-family: 'Young Serif', serif;
+    font-size: 96px;
+    line-height: 1.04;
+    letter-spacing: -1px;
+    margin: 0;
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  .hero h1 .accent-word { color: var(--accent); }
+  .slogan { font-size: 18px; color: var(--muted); line-height: 1.6; max-width: 420px; }
+
+  .dial-wrap { position: relative; width: 300px; height: 300px; margin: 0 auto; }
+  .dial-ring {
+    position: absolute; inset: 0; border-radius: 50%;
+    transition: background 0.6s ease;
+  }
+  .dial-inner {
+    position: absolute; inset: 22px; border-radius: 50%;
+    background: var(--page-bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 4px; text-align: center; padding: 0 20px;
+  }
+  .dial-label { font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); }
+  .dial-value { font-family: 'Young Serif', serif; font-size: 52px; }
+  .dial-verdict { font-size: 12.5px; font-weight: 600; letter-spacing: 1px; }
+
+  .calc-card {
+    width: 640px;
+    max-width: calc(100% - 48px);
+    margin: 0 auto;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 32px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .calc-card h2 { font-family: 'Young Serif', serif; font-size: 21px; font-weight: 400; margin: 0; }
+
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field label {
+    font-size: 12px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .field label .opt { color: var(--faint); text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .guess-btn {
+    background: none; border: none; color: var(--accent); font-size: 11px;
+    text-transform: none; letter-spacing: 0; font-weight: 600; cursor: pointer;
+    font-family: 'Libre Franklin', sans-serif; padding: 0;
+  }
+  .guess-btn:hover { color: #cfaeff; }
+  .guess-note { font-size: 11.5px; color: var(--faint); margin-top: 1px; }
+  .field input {
+    background: var(--input-bg); border: 1px solid var(--input-border);
+    border-radius: 9px; padding: 12px 15px; font-size: 15px; color: var(--ink);
+    width: 100%;
+  }
+
+  .preset-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .preset-btn {
+    background: var(--input-bg); color: var(--muted);
+    border: 1px solid var(--input-border); border-radius: 999px;
+    padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    font-family: 'Libre Franklin', sans-serif;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .preset-btn.active { background: rgba(185, 138, 255, 0.18); color: var(--accent); }
+
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .crunch-btn {
+    background: linear-gradient(90deg, var(--accent-deep), var(--accent-deep2));
+    color: #fff; text-align: center; border: none; border-radius: 10px;
+    padding: 14px; font-weight: 600; font-size: 15px; letter-spacing: 0.5px;
+    cursor: pointer; font-family: 'Libre Franklin', sans-serif;
+    transition: filter 0.15s ease, transform 0.1s ease;
+  }
+  .crunch-btn:hover { filter: brightness(1.12); }
+  .crunch-btn:active { transform: scale(0.99); }
+
+  .result-block {
+    border-top: 1px solid var(--hairline);
+    padding-top: 16px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .result-row { display: flex; justify-content: space-between; font-size: 14px; }
+  .result-row span:first-child { color: var(--muted); }
+  .result-row span:last-child { font-weight: 600; }
+  .result-reason { font-size: 14px; font-weight: 600; margin-top: 4px; }
+  .error-text { font-size: 13.5px; color: var(--error); }
+
+  .history-section {
+    width: 640px;
+    max-width: calc(100% - 48px);
+    margin: 32px auto 80px;
+    display: flex;
+    flex-direction: column;
+  }
+  .history-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 12px;
+  }
+  .history-head h2 { font-family: 'Young Serif', serif; font-size: 19px; font-weight: 400; margin: 0; }
+  .clear-all-btn {
+    background: none; border: none; font-size: 12px; color: var(--faint);
+    cursor: pointer; font-family: 'Libre Franklin', sans-serif;
+  }
+  .clear-all-btn:hover { color: var(--error); }
+
+  .history-controls {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding-bottom: 14px; flex-wrap: wrap;
+  }
+  .filter-row { display: flex; gap: 6px; }
+  .filter-btn {
+    background: var(--card-bg); color: var(--muted);
+    border: 1px solid var(--card-border); border-radius: 999px;
+    padding: 6px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    font-family: 'Libre Franklin', sans-serif;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .filter-btn.active { background: rgba(185, 138, 255, 0.18); color: var(--accent); }
+
+  .sort-select {
+    background: var(--card-bg); border: 1px solid var(--card-border);
+    border-radius: 8px; color: var(--muted); font-size: 12.5px; padding: 6px 10px;
+  }
+
+  .history-row {
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 1px solid var(--hairline); padding: 14px 2px; font-size: 14.5px; gap: 14px;
+  }
+  .history-row .name {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .history-row .right { display: flex; gap: 16px; align-items: center; flex: none; }
+  .history-row .cpu { color: var(--muted); font-size: 13.5px; }
+  .verdict-pill {
+    font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 999px;
+  }
+  .delete-btn {
+    background: none; border: none; color: var(--faint); font-size: 15px;
+    cursor: pointer; padding: 0 2px; font-family: 'Libre Franklin', sans-serif;
+  }
+  .delete-btn:hover { color: var(--error); }
+
+  .empty-history {
+    border: 1px dashed var(--card-border); border-radius: 12px; padding: 28px;
+    text-align: center; font-size: 14px; color: var(--faint);
+  }
+
+  @media (max-width: 800px) {
+    nav { padding: 20px 24px; }
+    .hero { grid-template-columns: 1fr; padding: 48px 24px 32px; text-align: center; }
+    .hero h1 { font-size: 56px; }
+    .hero-copy { align-items: center; }
+    .slogan { max-width: none; }
+    .dial-wrap { width: 260px; height: 260px; }
+  }
+</style>
+</head>
+<body>
+<a href="#calc" class="skip-link">Skip to calculator</a>
+
+<div class="accent-bar" aria-hidden="true"></div>
+
+<nav>
+  <span class="wordmark">Should I Buy This</span>
+  <div class="links">
+    <a href="#history" class="history-link">History</a>
+    <a href="#calc" class="new-link">New decision</a>
+  </div>
+</nav>
+
+<div class="hero">
+  <div class="hero-copy">
+    <div class="eyebrow">Purchase decision calculator</div>
+    <h1>Should I buy <span class="accent-word">this?</span></h1>
+    <p class="slogan">Know it's worth it.</p>
+  </div>
+  <div class="dial-wrap">
+    <div class="dial-ring" id="dial-ring"></div>
+    <div class="dial-inner">
+      <div class="dial-label">cost per use</div>
+      <div class="dial-value" id="dial-value">$—</div>
+      <div class="dial-verdict" id="dial-verdict" style="color: var(--faint);">AWAITING YOUR FIRST CRUNCH</div>
+    </div>
+  </div>
+</div>
+
+<div class="calc-card" id="calc">
+  <h2>Item Info</h2>
+  <form id="calc-form">
+    <div class="field">
+      <label for="itemName">Item name</label>
+      <input id="itemName" type="text" placeholder="e.g. Espresso machine" />
+    </div>
+
+    <div class="field" style="margin-top: 14px;">
+      <label>Category preset <span class="opt">— pre-fills usage</span></label>
+      <div class="preset-row" id="preset-row"></div>
+    </div>
+
+    <div class="field-grid" style="margin-top: 14px;">
+      <div class="field">
+        <label for="price">Price ($)</label>
+        <input id="price" type="number" min="0" placeholder="340" />
+      </div>
+      <div class="field">
+        <label for="uses">Uses per week</label>
+        <input id="uses" type="number" min="0" placeholder="6" />
+      </div>
+      <div class="field">
+        <label for="lifespan">Lifespan (months) <button type="button" id="guess-lifespan-btn" class="guess-btn">🔮 Guess for me</button></label>
+        <input id="lifespan" type="number" min="0" placeholder="e.g. 36 (or leave blank to guess)" />
+        <div class="guess-note" id="lifespan-note"></div>
+      </div>
+      <div class="field">
+        <label for="budget">Budget / month <span class="opt">(optional)</span></label>
+        <input id="budget" type="number" min="0" placeholder="—" />
+      </div>
+    </div>
+
+    <button type="submit" class="crunch-btn" style="margin-top: 20px; width: 100%;">Crunch the numbers</button>
+  </form>
+  <div id="result-container"></div>
+</div>
+
+<div class="history-section" id="history">
+  <div class="history-head">
+    <h2>Decision history</h2>
+    <button class="clear-all-btn" id="clear-all-btn" style="display: none;">clear all</button>
+  </div>
+  <div class="history-controls" id="history-controls" style="display: none;">
+    <div class="filter-row" id="filter-row"></div>
+    <select class="sort-select" id="sort-select">
+      <option value="new">Newest first</option>
+      <option value="old">Oldest first</option>
+      <option value="cpuAsc">Cost/use: low → high</option>
+      <option value="cpuDesc">Cost/use: high → low</option>
+    </select>
+  </div>
+  <div id="history-rows"></div>
+  <div class="empty-history" id="empty-history">No verdicts yet — crunch your first purchase above.</div>
+</div>
+
+<script>
+(function () {
+  // ---- Tunable constants ----
+  const ACCENT = "#b98aff";
+  const WEEKS_PER_MONTH = 4.345;
+  const STRICTNESS = "balanced"; // "lenient" | "balanced" | "strict"
+  const THRESHOLDS_BY_STRICTNESS = {
+    lenient: { buy: 2.5, maybe: 8 },
+    balanced: { buy: 1.2, maybe: 4 },
+    strict: { buy: 0.5, maybe: 2 }
+  };
+  const CATEGORY_PRESETS = [
+    { key: "electronics", label: "Electronics", uses: 5 },
+    { key: "clothing", label: "Clothing", uses: 2 },
+    { key: "subscription", label: "Subscription", uses: 7 },
+    { key: "hobby", label: "Hobby gear", uses: 3 }
+  ];
+  const STORAGE_KEY = "sibt-history";
+
+  // ---- Lifespan guesser: keyword -> typical months of use, checked in order ----
+  const LIFESPAN_KEYWORDS = [
+    { months: 6, words: ["phone case", "screen protector", "charging cable", "cable"] },
+    { months: 12, words: ["shoe", "sneaker", "boot", "running shoe", "makeup", "cosmetic"] },
+    { months: 18, words: ["headphone", "earbud", "airpods", "toy"] },
+    { months: 24, words: ["phone", "iphone", "android", "smartphone", "tablet", "ipad", "console", "playstation", "xbox", "switch", "jacket", "coat", "backpack", "bag", "watch", "smartwatch", "shirt", "jeans", "sweater", "dress"] },
+    { months: 36, words: ["tv", "television", "monitor", "speaker", "camera", "e-reader", "kindle"] },
+    { months: 48, words: ["laptop", "computer", "macbook", "chromebook", "printer", "guitar", "instrument", "keyboard", "mouse", "gaming chair", "chair", "treadmill", "exercise bike"] },
+    { months: 60, words: ["bike", "bicycle", "blender", "toaster", "microwave", "vacuum", "air fryer", "coffee maker", "espresso machine", "grill", "watch"] },
+    { months: 84, words: ["couch", "sofa", "desk", "mattress", "bed frame", "dresser", "table", "bookshelf", "furniture"] },
+    { months: 96, words: ["car", "vehicle", "motorcycle", "truck", "drill", "saw", "tool", "lawn mower", "mower"] },
+    { months: 120, words: ["house", "piano", "washing machine", "dryer", "refrigerator", "fridge"] }
+  ];
+  const PRESET_LIFESPAN_DEFAULTS = { electronics: 30, clothing: 24, subscription: 12, hobby: 48 };
+  const GENERIC_LIFESPAN_DEFAULT = 24;
+
+  function estimateLifespanMonths(name, presetKey) {
+    const n = (name || "").toLowerCase().trim();
+    if (n) {
+      for (const entry of LIFESPAN_KEYWORDS) {
+        if (entry.words.some((w) => n.includes(w))) return entry.months;
+      }
+    }
+    if (presetKey && PRESET_LIFESPAN_DEFAULTS[presetKey]) return PRESET_LIFESPAN_DEFAULTS[presetKey];
+    return GENERIC_LIFESPAN_DEFAULT;
+  }
+
+  function thresholds() {
+    return THRESHOLDS_BY_STRICTNESS[STRICTNESS];
+  }
+
+  function verdictMeta(level) {
+    if (level === 2) return { label: "Buy it", dial: "BUY IT", color: ACCENT, pillBg: "rgba(185,138,255,.15)", pillFg: ACCENT };
+    if (level === 1) return { label: "Maybe", dial: "WORTH CONSIDERING", color: "#d9c48a", pillBg: "rgba(217,196,138,.12)", pillFg: "#d9c48a" };
+    return { label: "Skip", dial: "SKIP IT", color: "#8f85a0", pillBg: "rgba(255,255,255,.06)", pillFg: "#8f85a0" };
+  }
+
+  function fmtCpu(cpu) {
+    if (!isFinite(cpu)) return "$—";
+    return cpu < 10 ? "$" + cpu.toFixed(2) : "$" + Math.round(cpu);
+  }
+
+  function computeVerdict(price, usesPerWeek, lifespanMonths, budget) {
+    const totalUses = Math.round(usesPerWeek * WEEKS_PER_MONTH * lifespanMonths);
+    const cpu = totalUses > 0 ? price / totalUses : Infinity;
+    const t = thresholds();
+    let level = cpu <= t.buy ? 2 : cpu <= t.maybe ? 1 : 0;
+    const reasons = [];
+    if (level === 2) reasons.push("Cost per use is low for its price.");
+    if (level === 1) reasons.push("Decent value, but not a slam dunk.");
+    if (level === 0) reasons.push("You will barely use it for what it costs.");
+    if (budget > 0 && price > budget * 3 && level > 0) {
+      level -= 1;
+      reasons.push("It eats over 3 months of your budget.");
+    }
+    return { totalUses, cpu, level, reason: reasons.join(" ") };
+  }
+
+  // ---- Elements ----
+  const form = document.getElementById("calc-form");
+  const presetRow = document.getElementById("preset-row");
+  const usesInput = document.getElementById("uses");
+  const lifespanInput = document.getElementById("lifespan");
+  const guessLifespanBtn = document.getElementById("guess-lifespan-btn");
+  const lifespanNote = document.getElementById("lifespan-note");
+  const resultContainer = document.getElementById("result-container");
+  const dialRing = document.getElementById("dial-ring");
+  const dialValue = document.getElementById("dial-value");
+  const dialVerdict = document.getElementById("dial-verdict");
+  const historyRows = document.getElementById("history-rows");
+  const emptyHistory = document.getElementById("empty-history");
+  const clearAllBtn = document.getElementById("clear-all-btn");
+  const historyControls = document.getElementById("history-controls");
+  const filterRow = document.getElementById("filter-row");
+  const sortSelect = document.getElementById("sort-select");
+
+  let activePreset = null;
+  let historyFilter = "all";
+  let historySort = "new";
+  let lastResult = null;
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function loadHistory() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveHistory(items) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  // ---- Dial ----
+  function renderDial(cpu, level) {
+    const t = thresholds();
+    if (cpu === null || cpu === undefined) {
+      dialRing.style.background = "conic-gradient(#241d2e 0deg, #241d2e 360deg)";
+      dialValue.textContent = "$—";
+      dialVerdict.textContent = "AWAITING YOUR FIRST CRUNCH";
+      dialVerdict.style.color = "var(--faint)";
+      return;
+    }
+    const frac = Math.max(0.04, Math.min(0.96, 1 - (cpu / (t.maybe * 2))));
+    const deg = Math.round(frac * 360);
+    const meta = verdictMeta(level);
+    dialRing.style.background = `conic-gradient(${ACCENT} 0deg, #7b3ff2 ${deg}deg, #241d2e ${deg}deg, #241d2e 360deg)`;
+    dialValue.textContent = fmtCpu(cpu);
+    dialVerdict.textContent = "VERDICT: " + meta.dial;
+    dialVerdict.style.color = meta.color;
+  }
+
+  // ---- Lifespan guess UI ----
+  function applyLifespanGuess(silent) {
+    const name = document.getElementById("itemName").value;
+    const guessed = estimateLifespanMonths(name, activePreset);
+    lifespanInput.value = guessed;
+    lifespanNote.textContent = silent
+      ? `Estimated ~${guessed} mo since no lifespan was entered — edit anytime.`
+      : `Estimated ~${guessed} mo from "${name || "this type of item"}" — edit if you know better.`;
+    return guessed;
+  }
+  guessLifespanBtn.addEventListener("click", () => applyLifespanGuess(false));
+  lifespanInput.addEventListener("input", () => { lifespanNote.textContent = ""; });
+
+  // ---- Presets ----
+  function renderPresets() {
+    presetRow.innerHTML = CATEGORY_PRESETS.map((p) => `
+      <button type="button" class="preset-btn ${activePreset === p.key ? "active" : ""}" data-key="${p.key}">${p.label}</button>
+    `).join("");
+    presetRow.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = CATEGORY_PRESETS.find((p) => p.key === btn.getAttribute("data-key"));
+        activePreset = preset.key;
+        usesInput.value = preset.uses;
+        renderPresets();
+      });
+    });
+  }
+
+  // ---- Result rendering ----
+  function renderResult(result) {
+    if (!result) {
+      resultContainer.innerHTML = "";
+      return;
+    }
+    if (result.error) {
+      resultContainer.innerHTML = `<div class="error-text" style="margin-top: 4px;">Fill in price, uses per week and lifespan to get a verdict.</div>`;
+      return;
+    }
+    const meta = verdictMeta(result.level);
+    const lifespanLine = result.lifespanGuessed
+      ? `<div class="guess-note" style="margin-top: 6px;">🔮 Lifespan estimated at ${result.lifespanMonths} months from the item name — enter your own above for a more accurate verdict.</div>`
+      : "";
+    resultContainer.innerHTML = `
+      <div class="result-block">
+        <div class="result-row"><span>Cost per use</span><span>${fmtCpu(result.cpu)}</span></div>
+        <div class="result-row"><span>Total uses (est.)</span><span>${result.totalUses.toLocaleString()}</span></div>
+        <div class="result-reason" style="color: ${meta.color};">${result.reason}</div>
+        ${lifespanLine}
+      </div>
+    `;
+  }
+
+  // ---- History rendering ----
+  function renderHistory() {
+    const items = loadHistory();
+    const hasHistory = items.length > 0;
+
+    clearAllBtn.style.display = hasHistory ? "inline" : "none";
+    historyControls.style.display = hasHistory ? "flex" : "none";
+    emptyHistory.style.display = hasHistory ? "none" : "block";
+
+    if (!hasHistory) {
+      historyRows.innerHTML = "";
+      renderDial(null, null);
+      return;
+    }
+
+    // dial reflects newest entry unless a fresh result was just computed
+    if (!lastResult) {
+      renderDial(items[0].cpu, items[0].level);
+    }
+
+    const filterDefs = [
+      { key: "all", label: "All" },
+      { key: "2", label: "Buy" },
+      { key: "1", label: "Maybe" },
+      { key: "0", label: "Skip" }
+    ];
+    filterRow.innerHTML = filterDefs.map((f) => `
+      <button type="button" class="filter-btn ${historyFilter === f.key ? "active" : ""}" data-key="${f.key}">${f.label}</button>
+    `).join("");
+    filterRow.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        historyFilter = btn.getAttribute("data-key");
+        renderHistory();
+      });
+    });
+    sortSelect.value = historySort;
+
+    let rows = items.slice();
+    if (historyFilter !== "all") rows = rows.filter((h) => String(h.level) === historyFilter);
+    if (historySort === "old") rows.reverse();
+    if (historySort === "cpuAsc") rows.sort((a, b) => a.cpu - b.cpu);
+    if (historySort === "cpuDesc") rows.sort((a, b) => b.cpu - a.cpu);
+
+    historyRows.innerHTML = rows.map((h) => {
+      const meta = verdictMeta(h.level);
+      return `
+        <div class="history-row" data-id="${h.id}">
+          <span class="name">${escapeHtml(h.name)}</span>
+          <div class="right">
+            <span class="cpu">${fmtCpu(h.cpu)}/use</span>
+            <span class="verdict-pill" style="background:${meta.pillBg};color:${meta.pillFg};">${meta.label}</span>
+            <button class="delete-btn" data-action="delete" title="Remove" aria-label="Delete ${escapeHtml(h.name)}">×</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    historyRows.querySelectorAll(".history-row").forEach((row) => {
+      const id = Number(row.getAttribute("data-id"));
+      row.querySelector('[data-action="delete"]').addEventListener("click", () => {
+        const remaining = loadHistory().filter((h) => h.id !== id);
+        saveHistory(remaining);
+        renderHistory();
+      });
+    });
+  }
+
+  sortSelect.addEventListener("change", () => {
+    historySort = sortSelect.value;
+    renderHistory();
+  });
+
+  clearAllBtn.addEventListener("click", () => {
+    if (confirm("Clear all logged decisions? This can't be undone.")) {
+      saveHistory([]);
+      lastResult = null;
+      renderHistory();
+    }
+  });
+
+  // ---- Form submit ----
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const itemName = document.getElementById("itemName").value.trim();
+    const price = parseFloat(document.getElementById("price").value);
+    const uses = parseFloat(document.getElementById("uses").value);
+    const lifespanRaw = document.getElementById("lifespan").value;
+    const budgetRaw = document.getElementById("budget").value;
+    const budget = budgetRaw ? parseFloat(budgetRaw) : NaN;
+
+    let lifespan = parseFloat(lifespanRaw);
+    let lifespanGuessed = false;
+    if (!(lifespan > 0)) {
+      lifespan = applyLifespanGuess(true);
+      lifespanGuessed = true;
+    }
+
+    if (!(price > 0) || !(uses > 0) || !(lifespan > 0)) {
+      lastResult = { error: true };
+      renderResult(lastResult);
+      return;
+    }
+
+    const { totalUses, cpu, level, reason } = computeVerdict(price, uses, lifespan, budget);
+
+    const entry = {
+      id: Date.now(),
+      name: itemName || "Unnamed item",
+      cpu,
+      totalUses,
+      level
+    };
+    const items = loadHistory();
+    items.unshift(entry);
+    saveHistory(items);
+
+    lastResult = { cpu, totalUses, level, reason, lifespanGuessed, lifespanMonths: lifespan };
+    renderResult(lastResult);
+    renderDial(cpu, level);
+    renderHistory();
+  });
+
+  // ---- init ----
+  renderPresets();
+  renderHistory();
+})();
+</script>
+</body>
+</html>
